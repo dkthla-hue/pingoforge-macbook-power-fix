@@ -1,0 +1,74 @@
+# Installation Guide – PingoForge Power Fix v1.0
+
+## Compatibility
+
+Tested on:
+
+- MacBook Air 11-inch (MacBookAir6,1)
+- Intel LPC Controller [8086:9c43]
+- elementary OS
+- Linux kernel 7.0.0-44-generic
+
+**Warning:** This workaround modifies a PCI hardware register. Do not apply it to unverified hardware.
+
+## Step 1 – Verify hardware
+
+    sudo dmidecode -s system-product-name
+    lspci -nn -s 00:1f.0
+
+Confirm that your hardware matches the tested configuration.
+
+## Step 2 – Read the original register
+
+    sudo setpci -s 00:1f.0 0xa4.b
+
+The original value on our test machine was 08.
+
+## Step 3 – Test the temporary fix
+
+    sudo setpci -s 00:1f.0 -d 8086:9c43 0xa4.b=01:01
+
+Verify that the register now reads 09:
+
+    sudo setpci -s 00:1f.0 0xa4.b
+
+Disconnect the charger, shut down the computer and reconnect MagSafe.
+
+If the computer remains powered off, the workaround may have resolved your issue.
+
+## Step 4 – Permanent installation
+
+Download pingo-power-fix.service from this repository.
+
+Open a terminal in the directory containing the downloaded file:
+
+    sudo install -m 644 pingo-power-fix.service /etc/systemd/system/pingo-power-fix.service
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now pingo-power-fix.service
+
+## Step 5 – Verification
+
+    sudo reboot
+
+After reboot:
+
+    systemctl status pingo-power-fix.service
+    sudo setpci -s 00:1f.0 0xa4.b
+
+Verify shutdown, charging, sleep and manual startup.
+
+## Uninstallation
+
+    sudo systemctl disable --now pingo-power-fix.service
+    sudo rm /etc/systemd/system/pingo-power-fix.service
+    sudo systemctl daemon-reload
+
+To restore bit 0 to its original state on the tested machine:
+
+    sudo setpci -s 00:1f.0 -d 8086:9c43 0xa4.b=00:01
+
+## Disclaimer
+
+This is an independently developed workaround tested on one specific MacBook. It is not an official Apple or elementary OS fix. Compatibility with other models is unverified.
+
+PingoForge – Independent Software Engineering.
